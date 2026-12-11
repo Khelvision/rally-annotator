@@ -58,7 +58,10 @@ Why 5.1 specifically: it's the interpreter VLC 3.x embeds, so the test's syntax/
   and Xvfb come from that image, without installing OS packages inside the job.
   The offline owned runner must have this exact image preloaded. Its standard
   operator path is `crane pull --platform linux/amd64 IMAGE /local/image.tar`
-  followed by `docker load --input /local/image.tar`; no fleet DNS change is needed.
+  followed by `docker load --input /local/image.tar` against the runner's actual
+  Docker daemon. Toofan's runner uses `DOCKER_HOST=unix:///run/docker-ci.sock`,
+  so loading only the default desktop daemon does not populate its cache.
+  No fleet DNS change is needed.
   Local container smoke tests use `docker run --init` so Xvfb's readiness signal
   reaches its parent rather than a shell running as PID1.
 - **Help toggle** — the dedicated help panel is added/removed on each click and the button label flips.
