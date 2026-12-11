@@ -19,6 +19,10 @@ on:
 jobs:
   test:
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'ci-heavy' }}
+    # Keep browser binaries, native libraries and Xvfb together. The owned media
+    # runner deliberately has no APT package indexes. Match web/package-lock.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.0-noble
     defaults:
       run:
         working-directory: web
@@ -42,8 +46,9 @@ jobs:
       - name: Build extension (chrome-mv3)
         run: npm run build
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Require the matching preinstalled Chromium
+        run: |
+          node --input-type=module -e "import { chromium } from '@playwright/test'; import { existsSync } from 'node:fs'; if (!existsSync(chromium.executablePath())) throw new Error('CI image must match the locked Playwright version');"
 
       - name: E2E in real Chromium — English UI screencast
         run: xvfb-run -a npm run e2e

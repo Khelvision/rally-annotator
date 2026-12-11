@@ -53,6 +53,17 @@ Why 5.1 specifically: it's the interpreter VLC 3.x embeds, so the test's syntax/
   **Clip info**, legacy unanimous rows seed it, mixed rows block rally writes, and a Clip info save
   normalizes every historical CSV row to the one video sport.
 - **English-only UI** — exactly one English message catalog ships and no language selector exists.
+- **Browser CI runtime** — the workflow pins the official Playwright image matching
+  `web/package-lock.json` (currently `v1.61.0-noble`); update both together. Browser libraries
+  and Xvfb come from that image, without installing OS packages inside the job.
+  The offline owned runner must have this exact image preloaded. Its standard
+  operator path is `crane pull --platform linux/amd64 IMAGE /local/image.tar`
+  followed by `docker load --input /local/image.tar` against the runner's actual
+  Docker daemon. Toofan's runner uses `DOCKER_HOST=unix:///run/docker-ci.sock`,
+  so loading only the default desktop daemon does not populate its cache.
+  No fleet DNS change is needed.
+  Local container smoke tests use `docker run --init` so Xvfb's readiness signal
+  reaches its parent rather than a shell running as PID1.
 - **Help toggle** — the dedicated help panel is added/removed on each click and the button label flips.
 - **Reason field** — starts on a non-savable placeholder, accepts exactly `service_fault`, `unforced_error`, or `winner`, and resets after every save.
 - **Shots field** — a whole `shots_count` of 1 or more is required, clears after every save, and is reloaded by **Edit selected**.

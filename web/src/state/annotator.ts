@@ -19,6 +19,7 @@ export const SPORTS = [
   "table_tennis",
   "pickleball",
   "padel",
+  "cricket",
 ] as const;
 export type Sport = (typeof SPORTS)[number];
 
@@ -226,16 +227,17 @@ export class Annotator {
     } // tolerate reversed marks
     if (e <= s) return { ok: false, key: "status.zeroLength" };
 
-    const reason = this.reason;
-    if (!isGoldenEndingReason(reason)) return { ok: false, key: "status.needReason" };
-    const shotsNum = this.getShots();
-    if (shotsNum == null) return { ok: false, key: "status.needShots" };
+    const cricket = this.sport === "cricket";
+    const reason = cricket ? "" : this.reason;
+    if (!cricket && !isGoldenEndingReason(reason)) return { ok: false, key: "status.needReason" };
+    const shotsNum = cricket ? null : this.getShots();
+    if (!cricket && shotsNum == null) return { ok: false, key: "status.needShots" };
     const sport = this.sport;
     if (sport == null) return { ok: false, key: "status.needVideoSport" };
     if (this.rows.some((row) => row.sport !== sport)) {
       return { ok: false, key: "status.mixedVideoSport" };
     }
-    const shots = String(shotsNum);
+    const shots = cricket ? null : String(shotsNum);
 
     if (this.mode === "edit" && this.editIndex != null && this.rows[this.editIndex]) {
       const r = this.rows[this.editIndex];

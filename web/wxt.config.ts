@@ -7,8 +7,8 @@ export default defineConfig({
   manifest: {
     name: "Rally Annotator",
     description:
-      "Mark rally start/end + a point-ending reason to a CSV while watching web video " +
-      "(HTML5 <video>, incl. youtube.com/watch). Net-separated racquet sports.",
+      "Mark match rallies or cricket batting actions to CSV while watching web video " +
+      "(HTML5 <video>, incl. youtube.com/watch), with per-video sport metadata.",
     permissions: ["storage", "downloads"],
     host_permissions: ["<all_urls>"],
     action: { default_title: "Toggle Rally Annotator panel" },

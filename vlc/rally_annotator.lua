@@ -1,7 +1,7 @@
---[[ rally_annotator.lua  --  VLC Lua EXTENSION (v2.4.0)
+--[[ rally_annotator.lua  --  VLC Lua EXTENSION (v2.5.0)
 
-  Rally Annotator for NET-SEPARATED RACQUET SPORTS
-  (badminton · tennis · table tennis · pickleball · padel)
+  Rally Annotator for net-separated racquet sports and cricket batting-action timing.
+  Cricket keeps the CSV result/count columns blank; see docs/CSV_FORMAT.md.
 
   While watching a match in VLC, mark each rally's START / END, positive shot count,
   and point-ending result, then append one CSV row per rally. Pause/scrub freely, then click — the
@@ -164,7 +164,7 @@
 --------------------------------------------------------------------------------
 -- Extension registration
 --------------------------------------------------------------------------------
-local VERSION = "2.4.0"
+local VERSION = "2.5.0"
 
 function descriptor()
   return {
@@ -201,7 +201,7 @@ local REASONS = {
   "service_fault", "unforced_error", "winner"
 }
 local SPORTS = {
-  "badminton", "tennis", "table_tennis", "pickleball", "padel"
+  "badminton", "tennis", "table_tennis", "pickleball", "padel", "cricket"
 }
 local HEADER = "rally_number,start_time,end_time,ending_reason,sport,shots_count\n"
 
@@ -372,6 +372,12 @@ STRINGS = {
     ["sport.table_tennis"] = "table tennis",
     ["sport.pickleball"] = "pickleball",
     ["sport.padel"] = "padel",
+    ["sport.cricket"] = "cricket",
+    ["cricket.timingOnly"] = "Batting-action timing only",
+    ["cricket.notApplicable"] = "not applicable for cricket",
+    ["cricket.mode"] = "Cricket: mark each real batting action's START and END, then Save Rally. No result or shot count is required.",
+    ["cricket.endSet"] = "END set @ {clock}. Save Rally to keep this batting action.",
+    ["cricket.help"] = "<b>Cricket batting-action timing</b><br>Choose cricket in Clip info. Mark START when the batter begins an actual stroke against a delivery; mark END when the follow-through settles. Include defensive strokes and attempted strokes that miss. Do not mark waiting, walking, shadow swings, or deliveries the batter leaves without attempting a stroke.<br>Save Rally records only the interval and cricket sport. Ending reason and shot count remain blank because the racquet-sport fields do not apply. Review every action in the assigned excerpt, including its waiting periods, then stop at the excerpt's end.",
     ["status.modeEdit"] = "Mode: EDITING rally #{n}  (positive shots and a current reason are required).",
     ["status.modeNew"] = "Mode: new rally  (Mark START, Mark END, shots, reason, Save Rally).",
     ["status.lastRow"] = "Last row (what Undo removes): #{n}  {start} -> {end}  [{reason}]",
@@ -1440,6 +1446,9 @@ local function valid_row_shots(value)
 end
 
 local function row_needs_golden_repair(row)
+  if row.sport == "cricket" then
+    return row.reason ~= "" or (row.shots ~= nil and row.shots ~= "")
+  end
   return not canonical_reason(row.reason) or not valid_row_shots(row.shots)
 end
 
@@ -1451,7 +1460,10 @@ local function golden_repair_count()
   return count
 end
 
-local function reason_display(value)
+local function reason_display(value, sport)
+  if sport == "cricket" and (value == nil or value == "") then
+    return t("cricket.timingOnly")
+  end
   if value == nil or value == "" then return t("reason.missing") end
   local key = "reason." .. value
   local shown = t(key)
@@ -1540,11 +1552,16 @@ local function rebuild_reason_default()
   if not d or screen ~= "rally" then return end
   if w_reason then d:del_widget(w_reason) end
   w_reason = d:add_dropdown(3, 7, 1, 1)
+  if video_sport() == "cricket" then
+    w_reason:add_value(t("cricket.notApplicable"), 0)
+    return
+  end
   w_reason:add_value(t("reason.choose"), 0)  -- required, non-savable placeholder
   for i, v in ipairs(REASONS) do w_reason:add_value(t("reason." .. v), i) end
 end
 
 local function rebuild_reason_selected(sel)
+  if video_sport() == "cricket" then rebuild_reason_default(); return end
   if not d or screen ~= "rally" then return end
   if w_reason then d:del_widget(w_reason) end
   w_reason = d:add_dropdown(3, 7, 1, 1)
@@ -1586,7 +1603,7 @@ local function refresh_list()
   w_list:clear()
   for _, r in ipairs(rows) do
     local label = string.format("#%d   %s -> %s   [%s, %s]", r.n, fmt_clock(r.s), fmt_clock(r.e),
-      reason_display(r.reason), t("sport." .. r.sport))
+      reason_display(r.reason, r.sport), t("sport." .. r.sport))
     if r.shots ~= nil then label = label .. string.format("   %s shots", tostring(r.shots)) end
     if row_needs_golden_repair(r) then label = label .. "   " .. t("golden.row") end
     w_list:add_value(label, r.n)
@@ -1695,15 +1712,16 @@ local function set_status(msg)
     body = coverage_lines() .. esc(t("status.csvPath", { path = clip_path or "-" }))
   else
     if mode == "edit" and edit_index and rows[edit_index] then
-      mode_line = t("status.modeEdit", { n = rows[edit_index].n })
+      mode_line = video_sport() == "cricket" and t("cricket.mode")
+        or t("status.modeEdit", { n = rows[edit_index].n })
     else
-      mode_line = t("status.modeNew")
+      mode_line = video_sport() == "cricket" and t("cricket.mode") or t("status.modeNew")
     end
     local last_line = ""
     if #rows > 0 then
       local lr = rows[#rows]
       last_line = esc(t("status.lastRow", { n = lr.n, start = fmt_clock(lr.s),
-        ["end"] = fmt_clock(lr.e), reason = reason_display(lr.reason) })) .. "<br>"
+        ["end"] = fmt_clock(lr.e), reason = reason_display(lr.reason, lr.sport) })) .. "<br>"
     end
     local repair = golden_repair_count()
     local repair_line = ""
@@ -1832,7 +1850,8 @@ function mark_end()
   if not now then set_status(t("markEnd.noMedia")); return end
   w_end:set_text(string.format("%.3f", now))
   refresh_buttons()
-  set_status(t("markEnd.set", { clock = fmt_clock(now) }))
+  set_status(t(video_sport() == "cricket" and "cricket.endSet" or "markEnd.set",
+    { clock = fmt_clock(now) }))
 end
 
 function save_rally()
@@ -1848,17 +1867,20 @@ function save_rally()
   end
   -- The reason belongs to this rally. Sport does not: Clip info owns one canonical value for
   -- the whole video, repeated into each CSV row only for interchange compatibility.
-  local rid = w_reason:get_value()
-  local reason = (rid == nil or rid == 0) and REASON_DEFAULT or REASONS[rid]
-  if not canonical_reason(reason) then set_status(t("save.needReason")); return end
-  local shots = get_shots()
-  if not shots then set_status(t("save.needShots")); return end
   local sport = video_sport()
   if not sport then set_status(t("save.needVideoSport")); return end
+  local reason, shots = "", nil
+  if sport ~= "cricket" then
+    local rid = w_reason:get_value()
+    reason = (rid == nil or rid == 0) and REASON_DEFAULT or REASONS[rid]
+    if not canonical_reason(reason) then set_status(t("save.needReason")); return end
+    shots = get_shots()
+    if not shots then set_status(t("save.needShots")); return end
+  end
   if sport_mismatch_count(sport) > 0 then
     set_status(t("save.mixedVideoSport")); return
   end
-  local shots_note = string.format(", %d shots", shots)
+  local shots_note = shots and string.format(", %d shots", shots) or ""
 
   local msg
   if mode == "edit" and edit_index and rows[edit_index] then
@@ -1867,7 +1889,7 @@ function save_rally()
     local ok, err = save_all()
     if not ok then set_status(t("save.writeFailed", { err = tostring(err) })); return end
     msg = t("save.updated", { n = r.n, start = fmt_clock(s), ["end"] = fmt_clock(e),
-      reason = t("reason." .. reason), sport = t("sport." .. sport), shots = shots_note })
+      reason = reason_display(reason, sport), sport = t("sport." .. sport), shots = shots_note })
   else
     local n = planned_next_number()
     if index_of_rally(n) then
@@ -1879,7 +1901,7 @@ function save_rally()
     if not ok then rows[#rows] = nil; set_status(t("save.writeFailed", { err = tostring(err) })); return end
     if w_next then w_next:set_text(tostring(next_free_from(n + 1))) end   -- next free number
     msg = t("save.saved", { n = n, start = fmt_clock(s), ["end"] = fmt_clock(e),
-      reason = t("reason." .. reason), sport = t("sport." .. sport), shots = shots_note })
+      reason = reason_display(reason, sport), sport = t("sport." .. sport), shots = shots_note })
   end
 
   reset_form()       -- clears fields + resets the (required) reason to placeholder
@@ -2097,7 +2119,7 @@ function save_clip_info()
   -- operator who cannot tell, and a guessed singles/doubles is worse than a recorded "unknown".
   -- But it is not silent either: the downstream primary-split gate cannot evidence its
   -- singles+doubles minimum from nulls, and finding out then costs a re-annotation round trip.
-  local saved_status = t(clip.match_format and "clip.saved" or "clip.savedNoFormat",
+  local saved_status = t((clip.match_format or sport == "cricket") and "clip.saved" or "clip.savedNoFormat",
                          { summary = summary })
   if normalized > 0 then
     saved_status = saved_status .. " " .. t("clip.sportNormalized", {
@@ -2287,7 +2309,7 @@ function show_help()
     w_help = nil
     if w_help_btn then w_help_btn:set_text(t("btn.help")) end
   else
-    if d then w_help = d:add_html(t("help.html"), 1, help_row, 4, 8) end
+    if d then w_help = d:add_html(t(video_sport() == "cricket" and "cricket.help" or "help.html"), 1, help_row, 4, 8) end
     if w_help_btn then w_help_btn:set_text(t("btn.hideHelp")) end
   end
   if d then d:update() end
@@ -2419,8 +2441,12 @@ local function build_rally_screen()
 
   d:add_label(t("label.next"), 1, 5, 1, 1)
   w_next = d:add_text_input("", 2, 5, 1, 1)
-  d:add_label(t("label.shots"), 3, 5, 1, 1)   -- required positive integer
-  w_shots = d:add_text_input(form.shots, 4, 5, 1, 1)
+  if video_sport() == "cricket" then
+    d:add_label(t("cricket.timingOnly"), 3, 5, 2, 1)
+  else
+    d:add_label(t("label.shots"), 3, 5, 1, 1)   -- required positive integer
+    w_shots = d:add_text_input(form.shots, 4, 5, 1, 1)
+  end
 
   d:add_label(t("label.reason"), 3, 6, 1, 1)   -- labels the reason dropdown directly below it
 

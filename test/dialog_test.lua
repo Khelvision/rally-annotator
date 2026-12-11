@@ -114,7 +114,7 @@ local function ok(name, cond) eq(name, cond and true or false, true) end
 --------------------------------------------------------------------------------
 dofile(EXT)
 ok("descriptor() returns a title", descriptor().title ~= nil)
-eq("descriptor version", descriptor().version, "2.4.0")
+eq("descriptor version", descriptor().version, "2.5.0")
 -- the title carries the version so VLC's "Active Extensions" list (which shows the
 -- title verbatim) displays it next to the plugin name -- and stays in sync, no drift.
 eq("descriptor title carries the version", descriptor().title, "Rally Annotator v" .. descriptor().version)
@@ -1286,5 +1286,39 @@ do
 end
 
 --------------------------------------------------------------------------------
+-- Cricket labels contain timing only: do not invent racquet results or counts.
+do
+  local stem = TMPb .. sep .. "cricket_timing"
+  os.remove(stem .. ".clipmeta.json"); os.remove(stem .. ".rallies.csv")
+  MEDIA_URI = "file://" .. stem .. ".mp4"; PB.state = "playing"; PB.time_us = 12000000
+  activate(); show_rallies(); mark_start(); PB.time_us = 14500000; mark_end(); save_rally()
+  local missing_sport_status = ""
+  for _, w in ipairs(DIALOG.widgets) do
+    if w.kind == 'html' and not w.deleted then missing_sport_status = w.text or "" end
+  end
+  ok("unset sport points to Clip info before irrelevant result/count checks",
+    missing_sport_status:find("Clip info", 1, true) ~= nil)
+  ok("unset sport does not write a misleading rally", read_file(stem .. ".rallies.csv") == nil)
+  PB.time_us = 12000000
+  activate(); show_clip(); pick_clip_sport("cricket"); save_clip_info(); show_rallies()
+  ok("cricket does not ask for racquet shot count", wd('text_input', 4, 5) == nil)
+  mark_start(); PB.time_us = 14500000; mark_end(); save_rally()
+  local csv = read_file(stem .. ".rallies.csv") or ""
+  ok("cricket saves timing with empty non-applicable columns", csv:find("1,12.000,14.500,,cricket,\n", 1, true) ~= nil)
+  ok("cricket saves its video sport", (read_file(stem .. ".clipmeta.json") or ""):find('"sport": "cricket"', 1, true) ~= nil)
+  refresh_now()
+  local list = wd('list', 1, 11)
+  ok("cricket resumes without a false golden repair warning", not list.values[1].text:find("NEEDS REVIEW", 1, true))
+  list.selection = {[1] = true}; edit_selected(); setE("15.0"); save_rally()
+  ok("cricket edit keeps the timing-only contract", (read_file(stem .. ".rallies.csv") or ""):find("1,12.000,15.000,,cricket,\n", 1, true) ~= nil)
+  write_file(stem .. ".rallies.csv", "rally_number,start_time,end_time,ending_reason,sport,shots_count\n1,12,15,winner,cricket,9\n")
+  refresh_now(); list = wd('list', 1, 11)
+  ok("cricket flags old racquet metadata for explicit repair", list.values[1].text:find("NEEDS REVIEW", 1, true) ~= nil)
+  list.selection = {[1] = true}; edit_selected(); save_rally()
+  ok("editing cricket clears inapplicable metadata only on save", (read_file(stem .. ".rallies.csv") or ""):find("1,12.000,15.000,,cricket,\n", 1, true) ~= nil)
+  os.remove(stem .. ".clipmeta.json"); os.remove(stem .. ".rallies.csv")
+  MEDIA_URI = nil; PB.state = "stopped"
+end
+
 print(string.format("\n%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

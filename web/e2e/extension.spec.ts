@@ -27,11 +27,21 @@ function text(key: string, vars?: Record<string, string | number>): string {
 async function openPanel(page: Page, worker: Worker) {
   await page.goto("/");
   await page.waitForFunction(() => (window as any).__videoReady === true, { timeout: 20_000 });
-  await worker.evaluate(async () => {
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const id = tabs[0]?.id;
-    if (id != null) await chrome.tabs.sendMessage(id, { type: "toggle-panel" });
-  });
+  await page.bringToFront();
+  // Video readiness can precede document_idle content-script registration.
+  // Target this fixture tab explicitly; a headed browser may also have a blank tab.
+  await expect.poll(async () => worker.evaluate(async (url) => {
+    const tabs = await chrome.tabs.query({});
+    const id = tabs.find((tab) => tab.url === url)?.id;
+    if (id == null) return false;
+    try {
+      await chrome.tabs.sendMessage(id, { type: "toggle-panel" });
+      return true;
+    } catch (error) {
+      if (!String(error).includes("Receiving end does not exist")) throw error;
+      return false;
+    }
+  }, page.url()), { timeout: 10_000 }).toBe(true);
   await expect(page.locator(".hdr .t")).toContainText("Rally Annotator");
 }
 
@@ -89,6 +99,39 @@ test("records one per-video sport with optional clip metadata", async () => {
     await expect(page.locator("[name^=target-]")).toHaveCount(0);
     await expect(page.locator("[name^=review-]")).toHaveCount(0);
     expect((clip as Record<string, unknown>).target_profiles).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("labels a cricket batting action without racquet attributes", async () => {
+  const context = await chromium.launchPersistentContext("", {
+    headless: false,
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--no-first-run"],
+    viewport: { width: 1280, height: 800 },
+  });
+  const page = await context.newPage();
+  try {
+    let worker: Worker = context.serviceWorkers()[0];
+    if (!worker) worker = await context.waitForEvent("serviceworker");
+    await openPanel(page, worker);
+    await page.locator("select[name=clip-sport]").selectOption("cricket");
+    await page.getByRole("button", { name: text("btn.saveClip") }).click();
+    await expect(page.locator("[data-video-sport]")).toHaveText("cricket");
+    await expect(page.locator("input[name=shots]")).toBeHidden();
+    await expect(page.locator("select[name=reason]")).toBeHidden();
+    await seekTo(page, 1);
+    await page.getByRole("button", { name: text("btn.markStart") }).click();
+    await seekTo(page, 2.5);
+    await page.getByRole("button", { name: text("btn.markEnd") }).click();
+    await page.getByRole("button", { name: text("btn.saveRallyN", { n: 1 }), exact: true }).click();
+    await expect(page.locator("[data-list=rallies] .item")).toHaveCount(1);
+    await expect(page.locator("[data-list=rallies] .item")).toContainText(text("cricket.timingOnly"));
+    await page.reload();
+    await openPanel(page, worker);
+    await expect(page.locator("[data-video-sport]")).toHaveText("cricket");
+    await expect(page.locator("[data-list=rallies] .item")).toHaveCount(1);
+    await expect(page.locator("[data-list=rallies] .item")).not.toContainText("NEEDS REVIEW");
   } finally {
     await context.close();
   }

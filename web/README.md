@@ -80,3 +80,7 @@ uploads the E2E screencast + coverage as artifacts.
 The CSV is downloaded to your **Downloads** folder as `<page-title>.rallies.csv` (a sandboxed
 extension can't write next to a web video). It is identical in schema to the VLC tool's output — see
 [../docs/CSV_FORMAT.md](../docs/CSV_FORMAT.md).
+
+## Cricket
+
+Choose cricket in Clip info for START/END-only batting-action labels. The shared [cricket timing profile](../docs/CSV_FORMAT.md#cricket-timing-profile) leaves ending reason and shot count empty. Those controls are hidden; save, edit, resume and complete CSV export use that profile.

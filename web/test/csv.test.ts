@@ -9,6 +9,14 @@ const SAMPLE =
   "3,49.183,54.683,let,badminton,\n";
 
 describe("csv serialize/parse (byte-compatible with vlc/rally_annotator.lua)", () => {
+  it("round-trips cricket timing rows and refuses stale racquet attributes", () => {
+    const csv = HEADER + "1,12.000,14.500,,cricket,\n";
+    expect(serializeGoldenRows(parseRows(csv))).toBe(csv);
+    expect(() => serializeGoldenRows(parseRows(HEADER + "1,12,14,winner,cricket,9\n")))
+      .toThrow(/repair rally rows: 1/);
+    expect(() => serializeGoldenRows(parseRows(HEADER + "1,12,14,,badminton,\n")))
+      .toThrow(/repair rally rows: 1/);
+  });
   it("round-trips the documented sample byte-identically", () => {
     expect(serializeRows(parseRows(SAMPLE))).toBe(SAMPLE);
   });
