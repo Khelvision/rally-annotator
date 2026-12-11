@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.5.0 — 2026-12-11
+- Add cricket batting-action timing to VLC and browser frontends using the existing START/END/save workflow.
+- Cricket keeps the six-column CSV with blank non-applicable result/count fields; stale racquet attributes require explicit repair.
+- Document the action boundary, reviewed gaps, source offsets and cricket-aware import requirement.
+
 ## v2.4.0 — 2026-09-08
 - Golden rally saves now require a whole `shots_count` of 1 or more and exactly one of
   `service_fault`, `unforced_error`, or `winner`.

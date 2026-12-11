@@ -94,6 +94,39 @@ test("records one per-video sport with optional clip metadata", async () => {
   }
 });
 
+test("labels a cricket batting action without racquet attributes", async () => {
+  const context = await chromium.launchPersistentContext("", {
+    headless: false,
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--no-first-run"],
+    viewport: { width: 1280, height: 800 },
+  });
+  const page = await context.newPage();
+  try {
+    let worker: Worker = context.serviceWorkers()[0];
+    if (!worker) worker = await context.waitForEvent("serviceworker");
+    await openPanel(page, worker);
+    await page.locator("select[name=clip-sport]").selectOption("cricket");
+    await page.getByRole("button", { name: text("btn.saveClip") }).click();
+    await expect(page.locator("[data-video-sport]")).toHaveText("cricket");
+    await expect(page.locator("input[name=shots]")).toBeHidden();
+    await expect(page.locator("select[name=reason]")).toBeHidden();
+    await seekTo(page, 1);
+    await page.getByRole("button", { name: text("btn.markStart") }).click();
+    await seekTo(page, 2.5);
+    await page.getByRole("button", { name: text("btn.markEnd") }).click();
+    await page.getByRole("button", { name: text("btn.saveRallyN", { n: 1 }), exact: true }).click();
+    await expect(page.locator("[data-list=rallies] .item")).toHaveCount(1);
+    await expect(page.locator("[data-list=rallies] .item")).toContainText(text("cricket.timingOnly"));
+    await page.reload();
+    await openPanel(page, worker);
+    await expect(page.locator("[data-video-sport]")).toHaveText("cricket");
+    await expect(page.locator("[data-list=rallies] .item")).toHaveCount(1);
+    await expect(page.locator("[data-list=rallies] .item")).not.toContainText("NEEDS REVIEW");
+  } finally {
+    await context.close();
+  }
+});
+
 test("marks a rally in English and resumes the video sport after reload", async () => {
   rmSync(VIDEO_DIR, { recursive: true, force: true });
   const context = await chromium.launchPersistentContext("", {

@@ -22,7 +22,7 @@ rally_number,start_time,end_time,ending_reason,sport,shots_count
 2,24.389,46.589,unforced_error,badminton,21
 ```
 
-Times are **decimal seconds**; `shots_count` is required and must be a whole number of 1 or more.
+Times are **decimal seconds**. Racquet-sport labels require `shots_count` as a whole number of 1 or more. Cricket uses the timing-only profile below.
 See [docs/CSV_FORMAT.md](docs/CSV_FORMAT.md).
 
 ### Rally labels plus video metadata
@@ -52,6 +52,26 @@ Both write the **identical CSV schema**, so labels from either path can feed the
 VLC flow is documented below; the browser extension has its own [README](web/README.md), a
 [design doc with locked decisions](web/DESIGN.md), and a [testing strategy](web/TESTING.md). Either way the
 workflow is the same: **Mark START → Mark END → enter shots → pick the reason → Save**, one CSV row per rally.
+
+## Cricket batting-action timing
+
+Select **cricket** in Clip info, then use **Mark START → Mark END → Save Rally** for each real
+batting action. Start when the batter commits to a stroke against a delivery; end when the
+follow-through settles. Include defensive strokes and attempted strokes that miss. Exclude waiting,
+walking, shadow swings, and a ball the batter leaves without attempting a stroke.
+
+Both frontends retain the existing CSV header. For cricket, `ending_reason` and `shots_count`
+are **blank and not applicable**; the annotator does not invent a racquet result or a count.
+
+```csv
+rally_number,start_time,end_time,ending_reason,sport,shots_count
+1,12.000,14.500,,cricket,
+```
+
+Review the entire assigned excerpt, including the gaps, so unmarked time can be used as a negative
+only within a completed review. Times refer to the file being annotated. A supplied excerpt must
+retain its source-offset mapping when imported. Cricket labels require a cricket-aware consumer;
+this annotation mode does not enable cricket inference in KhelVision's serving API.
 
 ## Why
 Labeling rally boundaries is the slow, expensive prerequisite for any rally-detection model. Most tools
@@ -122,7 +142,7 @@ point at the current video and load its rallies. (Playback *position* isn't rest
 > Add-ons** is VLC's own add-on info dialog; its body ("Lua script") is a constant baked into VLC and **can't be
 > set by an extension**. Use the **Help** button inside the Rally Annotator dialog instead. (The descriptor's
 > description does show in the *Active Extensions* tab's **"More information"** dialog, and the *Active Extensions*
-> list shows the title with its version (it tracks the plugin's `VERSION`, currently **`Rally Annotator v2.4.0`**), so you can confirm which build is loaded.)
+> list shows the title with its version (it tracks the plugin's `VERSION`, currently **`Rally Annotator v2.5.0`**), so you can confirm which build is loaded.)
 
 ## Sports & taxonomy
 The same last-contact/result taxonomy applies to all supported net-separated racquet sports:
@@ -135,8 +155,8 @@ The same last-contact/result taxonomy applies to all supported net-separated rac
 | pickleball | `service_fault` for a point-ending serve fault |
 | padel | net-separated; rally boundaries as in tennis |
 
-`ending_reason` is exactly one of `{service_fault, unforced_error, winner}` for every new or updated
-golden row.
+For racquet sports, `ending_reason` is exactly one of `{service_fault, unforced_error, winner}` for every new or updated
+golden row. Cricket timing rows leave this field blank.
 
 ### What the ending reasons mean
 | Reason | When the rally ended because… |

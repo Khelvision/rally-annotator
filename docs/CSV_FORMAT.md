@@ -14,9 +14,9 @@ rally_number,start_time,end_time,ending_reason,sport,shots_count
 | `rally_number` | int | 1-based, monotonic; continues across re-opening the same CSV |
 | `start_time` | float | rally start, **decimal seconds** from the video start |
 | `end_time` | float | rally end, decimal seconds (always `> start_time`) |
-| `ending_reason` | enum | **required** — exactly `service_fault`, `unforced_error`, or `winner` for new and updated golden rows; see [ENDING_REASONS.md](ENDING_REASONS.md) |
-| `sport` | enum | Denormalized projection of the video's single Clip-info sport: `badminton` / `tennis` / `table_tennis` / `pickleball` / `padel`. Every row for one video must agree. |
-| `shots_count` | int | **required** — number of racket/paddle contacts including the serve; whole number `>= 1`. Older CSVs without this column still load as repair inputs. |
+| `ending_reason` | enum | **required for racquet sports** — exactly `service_fault`, `unforced_error`, or `winner` for new and updated golden rows; see [ENDING_REASONS.md](ENDING_REASONS.md) |
+| `sport` | enum | Denormalized projection of the video's single Clip-info sport: `badminton` / `tennis` / `table_tennis` / `pickleball` / `padel` / `cricket`. Every row for one video must agree. |
+| `shots_count` | int | **required for racquet sports** — number of racket/paddle contacts including the serve; whole number `>= 1`. Older CSVs without this column still load as repair inputs. |
 
 Notes:
 - **Decimal seconds**, not `mm:ss` — downstream loaders parse floats.
@@ -58,3 +58,23 @@ annotator can produce are optional and do not change this schema:
 - **[TARGET_REVIEW.md](TARGET_REVIEW.md)** — target profiles (one per static camera section) and
   `<clip>.target-review.csv`, sparse `rallying` / `not_rallying` / `unclear` answers about the
   **target** court.
+
+## Cricket timing profile
+
+Cricket uses the same six columns and per-video sport projection. One row times one actual batting
+action: stroke commitment through completed follow-through. `sport` is `cricket`;
+`ending_reason` and `shots_count` must both be empty because they are racquet-sport annotations.
+The UI does not ask for those fields and does not assign a result or contact count automatically.
+
+```csv
+rally_number,start_time,end_time,ending_reason,sport,shots_count
+1,12.000,14.500,,cricket,
+```
+
+A cricket row carrying stale racquet attributes is marked for explicit repair. Editing and saving
+that action clears the inapplicable fields. Changing a video's sport alone preserves those old
+values until that explicit edit. A racquet row with blank result/count remains incomplete.
+
+Consume these rows through a cricket-aware interval-data path. Do not submit them as badminton or
+apply the racquet-result taxonomy. Record a supplied excerpt's original-video start offset outside
+the CSV, and add it when projecting labels back to the original recording.

@@ -5,7 +5,7 @@
 // reason/sport VALUES stay canonical when written to CSV.
 
 import { Annotator, SPORTS, REASON_OPTIONS, canonicalSport, type Msg } from "../state/annotator";
-import { isGoldenEndingReason, isPositiveIntegerShots } from "../state/csv";
+import { isGoldenEndingReason, isGoldenRow } from "../state/csv";
 import type { DirectVideoHandler } from "../video/directVideo";
 import type { VideoIdentity } from "../persist/store";
 import { VERSION } from "../version";
@@ -53,7 +53,8 @@ function tMsg(m: Msg): string {
   let p = m.params;
   if (p && (typeof p.reason === "string" || typeof p.sport === "string")) {
     p = { ...p };
-    if (typeof p.reason === "string") p.reason = reasonText(p.reason);
+    if (typeof p.reason === "string") p.reason = p.sport === "cricket" && p.reason === ""
+      ? t("cricket.timingOnly") : reasonText(p.reason);
     if (typeof p.sport === "string") p.sport = t("sport." + p.sport);
   }
   return t(m.key, p);
@@ -66,6 +67,7 @@ function reasonText(reason: string): string {
 }
 
 const STYLE = `
+[hidden] { display: none !important; }
 :host { all: initial; }
 * { box-sizing: border-box; font-family: system-ui, sans-serif; }
 .card {
@@ -170,6 +172,8 @@ export function mountPanel(deps: PanelDeps): PanelHandle {
   const shotsLabel = h("label");
   const shotsIn = h("input", { name: "shots", type: "number", min: "1", step: "1", required: true }) as HTMLInputElement;
   body.append(h("div", { class: "row" }, nextLabel, nextIn, shotsLabel, shotsIn));
+  const cricketHint = h("div", { class: "mini" });
+  body.append(cricketHint);
 
   // ---- reason ----
   const reasonLabel = h("label");
@@ -343,6 +347,14 @@ export function mountPanel(deps: PanelDeps): PanelHandle {
   }
 
   function render() {
+    const cricket = a.sport === "cricket";
+    shotsLabel.hidden = cricket;
+    shotsIn.hidden = cricket;
+    shotsIn.required = !cricket;
+    (reasonSel.parentElement as HTMLElement).hidden = cricket;
+    cricketHint.hidden = !cricket;
+    cricketHint.textContent = t("cricket.timingOnly");
+    help.innerHTML = t(cricket ? "cricket.help" : "help.html");
     // fields
     startIn.value = a.startField;
     endIn.value = a.endField;
@@ -372,13 +384,13 @@ export function mountPanel(deps: PanelDeps): PanelHandle {
     const last = a.lastRow();
     const lines = [
       tMsg(lastMsg),
-      editing ? t("status.modeEdit", { n: editing.n }) : t("status.modeNew"),
+      cricket ? t("cricket.mode") : editing ? t("status.modeEdit", { n: editing.n }) : t("status.modeNew"),
     ];
     if (last) {
       lines.push(
         tMsg({
           key: "status.lastRow",
-          params: { n: last.n, s: fmtClock(last.s), e: fmtClock(last.e), reason: last.reason },
+          params: { n: last.n, s: fmtClock(last.s), e: fmtClock(last.e), reason: last.reason, sport: last.sport },
         })
       );
     }
@@ -391,10 +403,10 @@ export function mountPanel(deps: PanelDeps): PanelHandle {
     list.replaceChildren();
     for (const r of a.rows) {
       const shotsTxt = r.shots != null ? `  ${r.shots} ${t("ph.shots")}` : "";
-      const needsRepair = !isGoldenEndingReason(r.reason) || !isPositiveIntegerShots(r.shots);
+      const needsRepair = !isGoldenRow(r);
       const item = h("div", {
         class: "item" + (r.n === selectedN ? " sel" : "") + (needsRepair ? " warn" : ""),
-        textContent: `#${r.n}  ${fmtClock(r.s)} → ${fmtClock(r.e)}  [${reasonText(r.reason)}, ${t("sport." + r.sport)}]${shotsTxt}${needsRepair ? `  ${t("status.needsReviewRow")}` : ""}`,
+        textContent: `#${r.n}  ${fmtClock(r.s)} → ${fmtClock(r.e)}  [${r.sport === "cricket" ? t("cricket.timingOnly") : reasonText(r.reason)}, ${t("sport." + r.sport)}]${shotsTxt}${needsRepair ? `  ${t("status.needsReviewRow")}` : ""}`,
       });
       item.addEventListener("click", () => {
         selectedN = r.n;

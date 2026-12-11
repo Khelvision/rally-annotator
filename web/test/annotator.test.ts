@@ -1,5 +1,35 @@
 import { describe, it, expect } from "vitest";
 import { Annotator, unanimousRowSport } from "../src/state/annotator";
+
+describe("cricket batting timing", () => {
+  it("saves and edits timing-only actions without fabricated racquet fields", () => {
+    const a = new Annotator({ sport: "cricket" });
+    a.markStart(12); a.markEnd(14.5);
+    expect(a.saveRally().ok).toBe(true);
+    expect(a.rows[0]).toMatchObject({ sport: "cricket", reason: "", shots: null });
+    expect(a.toCSV()).toContain("1,12.000,14.500,,cricket,\n");
+    expect(a.goldenRepairRows()).toEqual([]);
+    a.editSelected(1); a.endField = "15";
+    expect(a.saveRally().ok).toBe(true);
+    expect(a.toCSV()).toContain("1,12.000,15.000,,cricket,\n");
+  });
+
+  it("requires explicit repair after a sport change and still requires racquet attributes", () => {
+    const a = new Annotator({ sport: "badminton", rows: [
+      { n: 1, s: 1, e: 2, reason: "winner", sport: "badminton", shots: "9", extra: null },
+    ] });
+    a.setVideoSport("cricket");
+    expect(a.goldenRepairRows()).toEqual([1]);
+    a.editSelected(1); expect(a.saveRally().ok).toBe(true);
+    expect(a.rows[0]).toMatchObject({ reason: "", shots: null });
+    a.setVideoSport("tennis");
+    expect(a.goldenRepairRows()).toEqual([1]);
+    a.editSelected(1);
+    expect(a.saveRally()).toMatchObject({ ok: false, key: "status.needReason" });
+    a.reason = "winner";
+    expect(a.saveRally()).toMatchObject({ ok: false, key: "status.needShots" });
+  });
+});
 import { parseRows, serializeRows, HEADER } from "../src/state/csv";
 
 // Build an Annotator with a capturing persist (records the serialized CSV each write).

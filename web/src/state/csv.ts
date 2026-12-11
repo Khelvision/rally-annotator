@@ -43,8 +43,15 @@ export function isPositiveIntegerShots(value: unknown): boolean {
 
 export function goldenRepairRows(rows: RallyRow[]): number[] {
   return rows
-    .filter((row) => !isGoldenEndingReason(row.reason) || !isPositiveIntegerShots(row.shots))
+    .filter((row) => !isGoldenRow(row))
     .map((row) => row.n);
+}
+
+// Cricket labels time one batting action. Racquet result/count fields do not apply;
+// keep them empty rather than inventing a result or an observed contact count.
+export function isGoldenRow(row: RallyRow): boolean {
+  if (row.sport === "cricket") return row.reason === "" && (row.shots == null || row.shots === "");
+  return isGoldenEndingReason(row.reason) && isPositiveIntegerShots(row.shots);
 }
 
 // Mirror Lua tonumber(): trims, "" -> nil, non-numeric -> nil. (NB: JS Number("")

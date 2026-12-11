@@ -42,6 +42,26 @@ function mount(download: (csv: string) => void = () => {}) {
 }
 
 describe("panel (jsdom, DOM-driven)", () => {
+  it("uses START/END-only cricket controls and downloads timing labels", () => {
+    let csv = "";
+    const a = new Annotator({ sport: "cricket" });
+    panel = mountPanel({ annotator: a, video: new DirectVideoHandler(),
+      identity: { key: "url:cricket", title: "Cricket" }, download: (value) => { csv = value; } });
+    const r = shadow();
+    expect((r.querySelector('input[name=shots]') as HTMLInputElement).hidden).toBe(true);
+    expect((r.querySelector('select[name=reason]')!.parentElement as HTMLElement).hidden).toBe(true);
+    setField(r.querySelector('input[name=start]'), "12");
+    setField(r.querySelector('input[name=end]'), "14.5");
+    btn(r, "Save Rally").click();
+    expect(a.rows).toHaveLength(1);
+    expect(statusText(r)).toContain("Batting-action timing only");
+    expect(statusText(r)).not.toContain("missing");
+    btn(r, "Download complete golden CSV").click();
+    expect(csv).toContain("1,12.000,14.500,,cricket,\n");
+    btn(r, "Help").click();
+    expect(r.textContent).toContain("follow-through settles");
+    panel!.destroy();
+  });
   it("renders the full control set", () => {
     mount();
     const r = shadow();
