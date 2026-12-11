@@ -1291,6 +1291,15 @@ do
   local stem = TMPb .. sep .. "cricket_timing"
   os.remove(stem .. ".clipmeta.json"); os.remove(stem .. ".rallies.csv")
   MEDIA_URI = "file://" .. stem .. ".mp4"; PB.state = "playing"; PB.time_us = 12000000
+  activate(); show_rallies(); mark_start(); PB.time_us = 14500000; mark_end(); save_rally()
+  local missing_sport_status = ""
+  for _, w in ipairs(DIALOG.widgets) do
+    if w.kind == 'html' and not w.deleted then missing_sport_status = w.text or "" end
+  end
+  ok("unset sport points to Clip info before irrelevant result/count checks",
+    missing_sport_status:find("Clip info", 1, true) ~= nil)
+  ok("unset sport does not write a misleading rally", read_file(stem .. ".rallies.csv") == nil)
+  PB.time_us = 12000000
   activate(); show_clip(); pick_clip_sport("cricket"); save_clip_info(); show_rallies()
   ok("cricket does not ask for racquet shot count", wd('text_input', 4, 5) == nil)
   mark_start(); PB.time_us = 14500000; mark_end(); save_rally()

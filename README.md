@@ -55,7 +55,8 @@ workflow is the same: **Mark START → Mark END → enter shots → pick the rea
 
 ## Cricket batting-action timing
 
-Select **cricket** in Clip info, then use **Mark START → Mark END → Save Rally** for each real
+Select **cricket** in Clip info and click **Save clip info**, then use
+**Mark START → Mark END → Save Rally** for each real
 batting action. Start when the batter commits to a stroke against a delivery; end when the
 follow-through settles. Include defensive strokes and attempted strokes that miss. Exclude waiting,
 walking, shadow swings, and a ball the batter leaves without attempting a stroke.

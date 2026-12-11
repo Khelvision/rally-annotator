@@ -4,6 +4,8 @@
 - Add cricket batting-action timing to VLC and browser frontends using the existing START/END/save workflow.
 - Cricket keeps the six-column CSV with blank non-applicable result/count fields; stale racquet attributes require explicit repair.
 - Document the action boundary, reviewed gaps, source offsets and cricket-aware import requirement.
+- On fresh clips, report the missing saved sport before unrelated result/count requirements.
+- Run web CI in the matching Playwright image with browser libraries and Xvfb already installed.
 
 ## v2.4.0 — 2026-09-08
 - Golden rally saves now require a whole `shots_count` of 1 or more and exactly one of

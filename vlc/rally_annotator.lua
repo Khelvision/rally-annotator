@@ -1868,6 +1868,7 @@ function save_rally()
   -- The reason belongs to this rally. Sport does not: Clip info owns one canonical value for
   -- the whole video, repeated into each CSV row only for interchange compatibility.
   local sport = video_sport()
+  if not sport then set_status(t("save.needVideoSport")); return end
   local reason, shots = "", nil
   if sport ~= "cricket" then
     local rid = w_reason:get_value()
@@ -1876,7 +1877,6 @@ function save_rally()
     shots = get_shots()
     if not shots then set_status(t("save.needShots")); return end
   end
-  if not sport then set_status(t("save.needVideoSport")); return end
   if sport_mismatch_count(sport) > 0 then
     set_status(t("save.mixedVideoSport")); return
   end
