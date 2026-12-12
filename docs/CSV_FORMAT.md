@@ -62,7 +62,10 @@ annotator can produce are optional and do not change this schema:
 ## Cricket timing profile
 
 Cricket uses the same six columns and per-video sport projection. One row times one actual batting
-action: stroke commitment through completed follow-through. `sport` is `cricket`;
+response: an attacking/defensive stroke, miss, edge, or deliberate leave of an actual delivery,
+through its immediate completed response/follow-through. Deliberate leaves are always positive;
+waiting, bat tapping, shadow swings, bowling alone and subsequent running are excluded.
+Full-delivery run-up/return boundaries are a separate annotation target. `sport` is `cricket`;
 `ending_reason` and `shots_count` must both be empty because they are racquet-sport annotations.
 The UI does not ask for those fields and does not assign a result or contact count automatically.
 
@@ -78,3 +81,8 @@ values until that explicit edit. A racquet row with blank result/count remains i
 Consume these rows through a cricket-aware interval-data path. Do not submit them as badminton or
 apply the racquet-result taxonomy. Record a supplied excerpt's original-video start offset outside
 the CSV, and add it when projecting labels back to the original recording.
+
+The six-column CSV does not encode the label-policy version. Bind the leaves-positive
+`cricket_batting_action_with_leaves_v2` profile in the SFT import specification and retain
+review coverage/source offsets. Historical stroke-only v1 labels keep their original identity;
+audit and relabel their negatives before importing them under v2.

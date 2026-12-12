@@ -15,7 +15,7 @@ that feeds the Khelsutra rally-segmentation pipeline.
 ## Status (v0.2.0)
 
 Works now:
-- Full dialog parity: two-step Mark→Save, required non-sticky shot count and three-result reason, one sport set in
+- Full dialog parity: two-step Mark→Save, required non-sticky shot count and three-result reason for racquet sports, one sport set in
   Clip info for the whole video, editable Start/End, `Next rally #` continuity + auto-advance, **Number of shots**, 3-way
   Undo, edit-mode **Re-mark (#N)** relabel, **unsaved-rally guard**, recent-rallies list (all,
   oldest-first), Back 5s / Play-Pause / Fwd 5s.
@@ -83,4 +83,4 @@ extension can't write next to a web video). It is identical in schema to the VLC
 
 ## Cricket
 
-Choose cricket in Clip info for START/END-only batting-action labels. The shared [cricket timing profile](../docs/CSV_FORMAT.md#cricket-timing-profile) leaves ending reason and shot count empty. Those controls are hidden; save, edit, resume and complete CSV export use that profile.
+Choose cricket in Clip info for START/END-only batting-response labels, including deliberate leaves of an actual delivery. The shared [cricket timing profile](../docs/CSV_FORMAT.md#cricket-timing-profile) leaves ending reason and shot count empty. Those controls are hidden; save, edit, resume and complete CSV export use that profile.
