@@ -51,15 +51,23 @@ rally on a neighbouring court.
 Both write the **identical CSV schema**, so labels from either path can feed the same evaluation pipeline. The
 VLC flow is documented below; the browser extension has its own [README](web/README.md), a
 [design doc with locked decisions](web/DESIGN.md), and a [testing strategy](web/TESTING.md). Either way the
-workflow is the same: **Mark START → Mark END → enter shots → pick the reason → Save**, one CSV row per rally.
+racquet workflow is **Mark START → Mark END → enter shots → pick the reason → Save**, one CSV row per rally.
+Cricket uses START/END-only response timing as described below.
 
 ## Cricket batting-action timing
 
 Select **cricket** in Clip info and click **Save clip info**, then use
 **Mark START → Mark END → Save Rally** for each real
-batting action. Start when the batter commits to a stroke against a delivery; end when the
-follow-through settles. Include defensive strokes and attempted strokes that miss. Exclude waiting,
-walking, shadow swings, and a ball the batter leaves without attempting a stroke.
+batting response to a delivery, including a **deliberate leave**. Start when the batter commits to
+the stroke or begins the leave; end when the immediate response/follow-through settles. Include
+defensive strokes, misses and edges. A deliberate leave always counts, even without a bat swing
+or contact. Exclude waiting, bat tapping, shadow swings, bowling alone and running between wickets.
+Full delivery context (run-up through the bowler turning back) is a separate labeling task.
+
+This leaves-positive rule is the owner decision of 12 December 2026. Earlier pilot labels used a
+stroke-only definition; audit their unmarked gaps before using them for leaves-positive training.
+The current SFT import profile is `cricket_batting_action_with_leaves_v2`; see the
+[canonical label/import guidance](https://avis-pbook.tail651ec3.ts.net/avidullu/sft-factory/src/branch/master/docs/CRICKET_INTERVAL_INPUTS.md).
 
 Both frontends retain the existing CSV header. For cricket, `ending_reason` and `shots_count`
 are **blank and not applicable**; the annotator does not invent a racquet result or a count.
@@ -106,7 +114,7 @@ is a single toggle (it resumes when paused, pauses when playing).
    (pause/scrub first for frame accuracy; you can also edit the field by hand).
 3. When the rally ends, click **Mark END** (fills the **End** field). This *arms* the rally; nothing is written yet.
 4. Enter **Number of shots** as a whole number of 1 or more, counting racket/paddle contacts including the
-   serve. Choose `service_fault`, `unforced_error`, or `winner`, then click **Save Rally**. Both fields are
+   serve. Choose `service_fault`, `unforced_error`, or `winner`, then click **Save Rally**. For racquet sports both fields are
    required and clear after every save, so neither silently reuses the previous rally's value. Use the
    **Next rally #** field to resume/insert numbering anywhere.
 5. **Recent rallies** list: select a row, then **Jump selected** to pause the video at that rally's exact
