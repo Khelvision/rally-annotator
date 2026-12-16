@@ -20,6 +20,7 @@ export const SPORTS = [
   "pickleball",
   "padel",
   "cricket",
+  "squash",
 ] as const;
 export type Sport = (typeof SPORTS)[number];
 

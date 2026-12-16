@@ -114,7 +114,7 @@ local function ok(name, cond) eq(name, cond and true or false, true) end
 --------------------------------------------------------------------------------
 dofile(EXT)
 ok("descriptor() returns a title", descriptor().title ~= nil)
-eq("descriptor version", descriptor().version, "2.5.0")
+eq("descriptor version", descriptor().version, "2.6.0")
 -- the title carries the version so VLC's "Active Extensions" list (which shows the
 -- title verbatim) displays it next to the plugin name -- and stays in sync, no drift.
 eq("descriptor title carries the version", descriptor().title, "Rally Annotator v" .. descriptor().version)
@@ -1286,6 +1286,31 @@ do
 end
 
 --------------------------------------------------------------------------------
+-- Squash opts into the normal racquet contract, including on reopen.
+do
+  local stem = TMPb .. sep .. "squash_match"
+  local meta, csv = stem .. ".clipmeta.json", stem .. ".rallies.csv"
+  os.remove(meta); os.remove(csv)
+  MEDIA_URI = "file://" .. stem .. ".mp4"; PB.state = "playing"
+  activate(); show_clip(); pick_clip_sport("squash"); save_clip_info(); show_rallies()
+  ok("squash saved in Clip info", (read_file(meta) or ""):find('"sport": "squash"', 1, true) ~= nil)
+  setS("3"); setE("11"); save_rally()
+  ok("squash requires an ending reason", read_file(csv) == nil)
+  pickReason("winner"); save_rally()
+  ok("squash requires a shot count", read_file(csv) == nil)
+  setShots("7"); save_rally()
+  ok("squash saves the result and count", (read_file(csv) or ""):find("1,3.000,11.000,winner,squash,7\n", 1, true) ~= nil)
+  activate(); show_clip()
+  eq("squash reloads from clip metadata", wd('dropdown', 4, 5).sel_text, "squash")
+  show_rallies()
+  local list = wd('list', 1, 11)
+  ok("squash reloads as complete", not list.values[1].text:find("NEEDS REVIEW", 1, true))
+  list.selection = {[1] = true}; edit_selected(); setE("12"); save_rally()
+  ok("squash survives an edit", (read_file(csv) or ""):find("1,3.000,12.000,winner,squash,7\n", 1, true) ~= nil)
+  os.remove(meta); os.remove(csv)
+  MEDIA_URI = nil; PB.state = "stopped"
+end
+
 -- Cricket labels contain timing only: do not invent racquet results or counts.
 do
   local stem = TMPb .. sep .. "cricket_timing"

@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.6.0 — 2026-12-16
+- Add squash to Clip info in VLC and the browser. Both keep the existing six-column rally CSV, shot count and point results.
+- Document how to handle rebounds, lets and interference decisions.
+
 ## v2.5.0 — 2026-12-11
 - Add cricket batting-action timing to VLC and browser frontends using the existing START/END/save workflow.
 - Cricket keeps the six-column CSV with blank non-applicable result/count fields; stale racquet attributes require explicit repair.

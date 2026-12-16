@@ -55,7 +55,7 @@ Reconstructing these facts later, from sampled frames, was tried and failed:
 | `clipmeta_version` | int | — | Always present. **`3`** today; v1/v2 files are read and upgraded on their next save (see [Migration](#migration-from-clipmeta_version-1-or-2)). Readers must reject a version they don't know. |
 | `generator` | string | — | `rally-annotator-<frontend>/<version>`, e.g. `rally-annotator-web/0.2.0`. |
 | `clip_name` | string | `null` | Video stem (VLC) or the page's video title (web). Provenance only — never a source of dates. |
-| `sport` | enum | legacy files only | Authoritative sport for the whole video: `badminton` / `tennis` / `table_tennis` / `pickleball` / `padel` / `cricket`. A new save requires it; every rally CSV row must agree. |
+| `sport` | enum | legacy files only | Authoritative sport for the whole video: `badminton` / `tennis` / `table_tennis` / `pickleball` / `padel` / `cricket` / `squash`. A new save requires it; every rally CSV row must agree. |
 | `venue_id` | string | `null` | Stable identifier for the **physical facility**. |
 | `target_court_id` | string | `null` | The venue's stable identifier for the prominent court whose rallies are being labelled. Declarative metadata only; never a rally-saving gate. |
 | `camera_setup_id` | string | `null` | Stable identifier for the camera **placement/framing**. Two materially different setups at one venue count as distinct. An absent value is never assumed to differ from anything. |
