@@ -51,6 +51,24 @@ function complete(a: Annotator, reason = "winner", shots = "1") {
   a.shotsField = shots;
 }
 
+it("round-trips squash rallies without relaxing result and contact requirements", () => {
+  const a = new Annotator({ sport: null });
+  expect(a.setVideoSport("squash").ok).toBe(true);
+  a.markStart(3); a.markEnd(11);
+  expect(a.saveRally()).toMatchObject({ ok: false, key: "status.needReason" });
+  a.reason = "winner";
+  expect(a.saveRally()).toMatchObject({ ok: false, key: "status.needShots" });
+  a.shotsField = "7";
+  expect(a.saveRally().ok).toBe(true);
+  expect(a.toCSV()).toContain("1,3.000,11.000,winner,squash,7\n");
+  const reopened = new Annotator({ rows: parseRows(a.toCSV()) });
+  expect(reopened.sport).toBe("squash");
+  expect(reopened.goldenRepairRows()).toEqual([]);
+  reopened.editSelected(1); reopened.endField = "12";
+  expect(reopened.saveRally().ok).toBe(true);
+  expect(reopened.toCSV()).toContain("1,3.000,12.000,winner,squash,7\n");
+});
+
 describe("numbering", () => {
   it("continues from max existing rally_number", () => {
     const { a } = make("1,1.0,2.0,winner,badminton,\n5,3.0,4.0,let,tennis,\n");

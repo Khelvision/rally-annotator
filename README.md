@@ -5,8 +5,8 @@ open-tooling brand behind KhelVision.** It produces human rally labels for evalu
 authorized uses. The tool and its CSV contracts do not establish KhelVision inference quality or
 product availability.
 
-Hand-label rally **start/end + shot count + point-ending result** while you watch a match, for **net-separated racquet
-sports** — badminton, tennis, table tennis, pickleball, padel. Two front-ends, **same CSV**:
+Hand-label rally **start/end + shot count + point-ending result** while you watch a match, for **racquet
+sports** — badminton, tennis, table tennis, pickleball, padel and squash. Two front-ends, **same CSV**:
 
 - 🎬 **VLC plugin** — label **local video files** inside VLC (this README); the dialog is English-only.
 - 🌐 **Browser extension** _(new)_ — label **web video, including YouTube**, right in the page;
@@ -151,10 +151,10 @@ point at the current video and load its rallies. (Playback *position* isn't rest
 > Add-ons** is VLC's own add-on info dialog; its body ("Lua script") is a constant baked into VLC and **can't be
 > set by an extension**. Use the **Help** button inside the Rally Annotator dialog instead. (The descriptor's
 > description does show in the *Active Extensions* tab's **"More information"** dialog, and the *Active Extensions*
-> list shows the title with its version (it tracks the plugin's `VERSION`, currently **`Rally Annotator v2.5.0`**), so you can confirm which build is loaded.)
+> list shows the title with its version (it tracks the plugin's `VERSION`, currently **`Rally Annotator v2.6.0`**), so you can confirm which build is loaded.)
 
 ## Sports & taxonomy
-The same last-contact/result taxonomy applies to all supported net-separated racquet sports:
+The same last-contact/result taxonomy applies to all supported racquet sports:
 
 | Sport | Notes |
 |---|---|
@@ -163,6 +163,20 @@ The same last-contact/result taxonomy applies to all supported net-separated rac
 | table_tennis | fast cadence; count every paddle contact |
 | pickleball | `service_fault` for a point-ending serve fault |
 | padel | net-separated; rally boundaries as in tennis |
+| squash | Count racket contacts including the serve. Exclude wall and floor rebounds. |
+
+### Labelling squash
+
+Select **squash** in **Clip info** and save it before marking rallies. Start at serve
+contact and end when the point is decided, for example at a second bounce or a
+ball hitting the tin. A ball hitting a side wall and then the front wall still
+counts as one shot. Use the last-contact definitions below for ordinary points.
+
+Keep no-point lets, referee-awarded strokes and disputed interference decisions
+out of golden rows. Preserve their timecodes for review. The three results cannot
+encode those decisions reliably. Do not mark the recording fully labelled while
+unresolved intervals remain. Separate warm-ups, drills and breaks from match points.
+Check that downstream tools accept `squash` in both the CSV and clip metadata before import.
 
 For racquet sports, `ending_reason` is exactly one of `{service_fault, unforced_error, winner}` for every new or updated
 golden row. Cricket timing rows leave this field blank.

@@ -1,6 +1,6 @@
---[[ rally_annotator.lua  --  VLC Lua EXTENSION (v2.5.0)
+--[[ rally_annotator.lua  --  VLC Lua EXTENSION (v2.6.0)
 
-  Rally Annotator for net-separated racquet sports and cricket batting-action timing.
+  Rally Annotator for racquet sports and cricket batting-action timing.
   Cricket keeps the CSV result/count columns blank; see docs/CSV_FORMAT.md.
 
   While watching a match in VLC, mark each rally's START / END, positive shot count,
@@ -164,7 +164,7 @@
 --------------------------------------------------------------------------------
 -- Extension registration
 --------------------------------------------------------------------------------
-local VERSION = "2.5.0"
+local VERSION = "2.6.0"
 
 function descriptor()
   return {
@@ -185,7 +185,7 @@ function descriptor()
      .. "Built-in Play/Pause + seek so you never leave the window; "
      .. "two-step Save (Mark END, then Save Rally) with required non-sticky shots and reason; "
      .. "editable times; edit or delete recent rallies; resumable numbering. "
-     .. "For badminton/tennis/table-tennis/pickleball/padel. "
+     .. "For badminton/tennis/table-tennis/pickleball/padel/squash and cricket timing. "
      .. "Click the HELP button inside the dialog for usage + an ending-reason decision guide.",
     capabilities = {}   -- button-click model: no listeners needed
   }
@@ -201,7 +201,7 @@ local REASONS = {
   "service_fault", "unforced_error", "winner"
 }
 local SPORTS = {
-  "badminton", "tennis", "table_tennis", "pickleball", "padel", "cricket"
+  "badminton", "tennis", "table_tennis", "pickleball", "padel", "cricket", "squash"
 }
 local HEADER = "rally_number,start_time,end_time,ending_reason,sport,shots_count\n"
 
@@ -372,6 +372,7 @@ STRINGS = {
     ["sport.table_tennis"] = "table tennis",
     ["sport.pickleball"] = "pickleball",
     ["sport.padel"] = "padel",
+    ["sport.squash"] = "squash",
     ["sport.cricket"] = "cricket",
     ["cricket.timingOnly"] = "Batting-action timing only",
     ["cricket.notApplicable"] = "not applicable for cricket",

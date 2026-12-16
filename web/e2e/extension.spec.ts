@@ -137,72 +137,70 @@ test("labels a cricket batting action without racquet attributes", async () => {
   }
 });
 
-test("marks a rally in English and resumes the video sport after reload", async () => {
-  rmSync(VIDEO_DIR, { recursive: true, force: true });
-  const context = await chromium.launchPersistentContext("", {
-    headless: false,
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--no-first-run"],
-    recordVideo: { dir: VIDEO_DIR, size: { width: 1280, height: 800 } },
-    viewport: { width: 1280, height: 800 },
-  });
-  const page = await context.newPage();
-  try {
-    let worker: Worker = context.serviceWorkers()[0];
-    if (!worker) worker = await context.waitForEvent("serviceworker");
-    await openPanel(page, worker);
-
-    await page.locator("select[name=clip-sport]").selectOption("pickleball");
-    await page.getByRole("button", { name: text("btn.saveClip") }).click();
-    await expect(page.locator("[data-video-sport]")).toHaveText(text("sport.pickleball"));
-
-    await seekTo(page, 1.0);
-    await page.getByRole("button", { name: text("btn.markStart") }).click();
-    await seekTo(page, 3.5);
-    await page.getByRole("button", { name: text("btn.markEnd") }).click();
-    await expect(page.getByPlaceholder(text("ph.start"))).toHaveValue("1.000");
-    await expect(page.getByPlaceholder(text("ph.end"))).toHaveValue("3.500");
-
-    await page.locator("select[name=reason]").selectOption("winner");
-    await page.getByPlaceholder(text("ph.shots")).fill("12");
-    await page.getByRole("button", { name: text("btn.saveRallyN", { n: 1 }) }).click();
-    await expect(page.locator(".item")).toHaveCount(1);
-
-    const rows = await worker.evaluate(async () => {
-      const all = await chrome.storage.local.get(null);
-      const key = Object.keys(all).find((name) => name.startsWith("rally:"));
-      return key ? (all as Record<string, unknown>)[key] : null;
+for (const sport of ["pickleball", "squash"]) {
+  test(`marks a ${sport} rally in English and resumes the video sport after reload`, async () => {
+    const videoDir = path.join(VIDEO_DIR, sport);
+    rmSync(videoDir, { recursive: true, force: true });
+    const context = await chromium.launchPersistentContext("", {
+      headless: false,
+      args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--no-first-run"],
+      recordVideo: { dir: videoDir, size: { width: 1280, height: 800 } },
+      viewport: { width: 1280, height: 800 },
     });
-    expect(Array.isArray(rows)).toBe(true);
-    expect(rows as Array<Record<string, unknown>>).toHaveLength(1);
-    expect((rows as Array<Record<string, unknown>>)[0]).toMatchObject({
-      n: 1,
-      reason: "winner",
-      sport: "pickleball",
-      shots: "12",
-    });
-
-    await page.reload();
-    await page.waitForFunction(() => (window as any).__videoReady === true, { timeout: 20_000 });
-    await worker.evaluate(async () => {
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      const id = tabs[0]?.id;
-      if (id != null) await chrome.tabs.sendMessage(id, { type: "toggle-panel" });
-    });
-    await expect(page.locator("select[name=language]")).toHaveCount(0);
-    await expect(page.locator("[data-video-sport]")).toHaveText(text("sport.pickleball"));
-    await expect(page.locator(".item")).toHaveCount(1);
-    await expect(page.locator("input[name=next]")).toHaveValue("2");
-  } finally {
-    const video = page.video();
-    await context.close();
+    const page = await context.newPage();
     try {
-      if (video) {
-        const source = await video.path();
-        mkdirSync(SCREENCAST_DIR, { recursive: true });
-        copyFileSync(source, path.join(SCREENCAST_DIR, "english.webm"));
+      let worker: Worker = context.serviceWorkers()[0];
+      if (!worker) worker = await context.waitForEvent("serviceworker");
+      await openPanel(page, worker);
+
+      await page.locator("select[name=clip-sport]").selectOption(sport);
+      await page.getByRole("button", { name: text("btn.saveClip") }).click();
+      await expect(page.locator("[data-video-sport]")).toHaveText(text(`sport.${sport}`));
+
+      await seekTo(page, 1.0);
+      await page.getByRole("button", { name: text("btn.markStart") }).click();
+      await seekTo(page, 3.5);
+      await page.getByRole("button", { name: text("btn.markEnd") }).click();
+      await expect(page.getByPlaceholder(text("ph.start"))).toHaveValue("1.000");
+      await expect(page.getByPlaceholder(text("ph.end"))).toHaveValue("3.500");
+
+      await page.locator("select[name=reason]").selectOption("winner");
+      await page.getByPlaceholder(text("ph.shots")).fill("12");
+      await page.getByRole("button", { name: text("btn.saveRallyN", { n: 1 }) }).click();
+      await expect(page.locator(".item")).toHaveCount(1);
+
+      const rows = await worker.evaluate(async () => {
+        const all = await chrome.storage.local.get(null);
+        const key = Object.keys(all).find((name) => name.startsWith("rally:"));
+        return key ? (all as Record<string, unknown>)[key] : null;
+      });
+      expect(Array.isArray(rows)).toBe(true);
+      expect(rows as Array<Record<string, unknown>>).toHaveLength(1);
+      expect((rows as Array<Record<string, unknown>>)[0]).toMatchObject({
+        n: 1,
+        reason: "winner",
+        sport,
+        shots: "12",
+      });
+
+      await page.reload();
+      await openPanel(page, worker);
+      await expect(page.locator("select[name=language]")).toHaveCount(0);
+      await expect(page.locator("[data-video-sport]")).toHaveText(text(`sport.${sport}`));
+      await expect(page.locator(".item")).toHaveCount(1);
+      await expect(page.locator("input[name=next]")).toHaveValue("2");
+    } finally {
+      const video = page.video();
+      await context.close();
+      try {
+        if (video) {
+          const source = await video.path();
+          mkdirSync(SCREENCAST_DIR, { recursive: true });
+          copyFileSync(source, path.join(SCREENCAST_DIR, sport === "pickleball" ? "english.webm" : "squash.webm"));
+        }
+      } catch {
+        // Screencast is an artifact, not an assertion.
       }
-    } catch {
-      // Screencast is an artifact, not an assertion.
     }
-  }
-});
+  });
+}

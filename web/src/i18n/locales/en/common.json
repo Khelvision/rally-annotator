@@ -50,6 +50,7 @@
   "sport.table_tennis": "table tennis",
   "sport.pickleball": "pickleball",
   "sport.padel": "padel",
+  "sport.squash": "squash",
   "status.ready": "Ready. Each rally needs a positive shot count and one of the three ending reasons.",
   "status.noMediaStart": "No media playing — cannot mark START.",
   "status.unsavedGuard": "You have an UNSAVED rally (START → END). Click 'Save Rally' to keep it, or 'Undo last' to clear it, before marking a new START.",

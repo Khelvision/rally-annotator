@@ -15,7 +15,7 @@ rally_number,start_time,end_time,ending_reason,sport,shots_count
 | `start_time` | float | rally start, **decimal seconds** from the video start |
 | `end_time` | float | rally end, decimal seconds (always `> start_time`) |
 | `ending_reason` | enum | **required for racquet sports** — exactly `service_fault`, `unforced_error`, or `winner` for new and updated golden rows; see [ENDING_REASONS.md](ENDING_REASONS.md) |
-| `sport` | enum | Denormalized projection of the video's single Clip-info sport: `badminton` / `tennis` / `table_tennis` / `pickleball` / `padel` / `cricket`. Every row for one video must agree. |
+| `sport` | enum | Denormalized projection of the video's single Clip-info sport: `badminton` / `tennis` / `table_tennis` / `pickleball` / `padel` / `cricket` / `squash`. Every row for one video must agree. |
 | `shots_count` | int | **required for racquet sports** — number of racket/paddle contacts including the serve; whole number `>= 1`. Older CSVs without this column still load as repair inputs. |
 
 Notes:
