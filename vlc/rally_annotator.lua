@@ -1,4 +1,4 @@
---[[ rally_annotator.lua  --  VLC Lua EXTENSION (v2.6.0)
+--[[ rally_annotator.lua  --  VLC Lua EXTENSION (v2.6.1)
 
   Rally Annotator for racquet sports and cricket batting-action timing.
   Cricket keeps the CSV result/count columns blank; see docs/CSV_FORMAT.md.
@@ -164,7 +164,7 @@
 --------------------------------------------------------------------------------
 -- Extension registration
 --------------------------------------------------------------------------------
-local VERSION = "2.6.0"
+local VERSION = "2.6.1"
 
 function descriptor()
   return {
@@ -406,7 +406,7 @@ STRINGS = {
     ["golden.row"] = "NEEDS REVIEW",
     ["save.writeFailed"] = "WRITE FAILED: {err}",
     ["save.updated"] = "Updated rally #{n}: {start} -> {end}  [{reason}, {sport}{shots}].",
-    ["save.duplicate"] = "Rally #{n} already exists -- set \"Next rally #\" to a free number.",
+    ["save.duplicate"] = "Matches saved rally #{n}. Nothing written. Adjust the marks or use Undo last to clear them.",
     ["save.saved"] = "Saved rally #{n}: {start} -> {end}  [{reason}, {sport}{shots}].",
     ["edit.armedGuard"] = "Finish the current rally ('Save Rally') or clear it ('Undo last') before editing another -- your unsaved START -> END would be lost.",
     ["edit.needSelect"] = "Pick a rally in the Recent list first, then Edit selected.",
@@ -1478,22 +1478,22 @@ local function is_armed()
   return mode == "new" and get_field_num(w_start) ~= nil and get_field_num(w_end) ~= nil
 end
 
+local function index_of_rally(n)
+  for i, r in ipairs(rows) do if r.n == n then return i end end
+  return nil
+end
+
 -- The number the NEXT new rally will get. Defaults to next_rally_number(), but the
 -- user can type any value into the "Next rally #" field to resume/insert anywhere.
 local function planned_next_number()
   local v = get_field_num(w_next)
-  if v and v >= 1 then return math.floor(v) end
+  if v and v >= 1 and not index_of_rally(math.floor(v)) then return math.floor(v) end
   return next_rally_number()
 end
 
 -- Reset the "Next rally #" field to the natural next number for the current CSV.
 local function refresh_next_field()
   if w_next then w_next:set_text(tostring(next_rally_number())) end
-end
-
-local function index_of_rally(n)
-  for i, r in ipairs(rows) do if r.n == n then return i end end
-  return nil
 end
 
 -- Smallest integer >= start that is not already a rally_number (auto-advance skips
@@ -1855,6 +1855,21 @@ function mark_end()
     { clock = fmt_clock(now) }))
 end
 
+-- Compare at CSV precision. At least 80% intersection over union catches a
+-- re-mark after seeking back without merging adjacent rallies or short overlaps.
+local function rally_conflict(s, e, editing)
+  local function ms(t) return math.floor(t * 1000 + 0.5) end
+  local a, b = ms(s), ms(e)
+  for i, r in ipairs(rows) do
+    if i ~= editing then
+      local c, d = ms(r.s), ms(r.e)
+      local overlap = math.min(b, d) - math.max(a, c)
+      local span = math.max(b, d) - math.min(a, c)
+      if overlap > 0 and 5 * overlap >= 4 * span then return r.n end
+    end
+  end
+end
+
 function save_rally()
   adopt_current_video_csv()   -- in case times were typed by hand without Mark START
   local s = get_field_num(w_start)
@@ -1883,20 +1898,26 @@ function save_rally()
   end
   local shots_note = shots and string.format(", %d shots", shots) or ""
 
+  local conflict = rally_conflict(s, e, mode == "edit" and edit_index or nil)
+  if conflict then
+    set_status(t("save.duplicate", { n = conflict }))
+    return
+  end
   local msg
   if mode == "edit" and edit_index and rows[edit_index] then
     local r = rows[edit_index]
+    local old_s, old_e, old_reason, old_sport, old_shots = r.s, r.e, r.reason, r.sport, r.shots
     r.s, r.e, r.reason, r.sport, r.shots = s, e, reason, sport, shots
     local ok, err = save_all()
-    if not ok then set_status(t("save.writeFailed", { err = tostring(err) })); return end
+    if not ok then
+      r.s, r.e, r.reason, r.sport, r.shots = old_s, old_e, old_reason, old_sport, old_shots
+      set_status(t("save.writeFailed", { err = tostring(err) }))
+      return
+    end
     msg = t("save.updated", { n = r.n, start = fmt_clock(s), ["end"] = fmt_clock(e),
       reason = reason_display(reason, sport), sport = t("sport." .. sport), shots = shots_note })
   else
     local n = planned_next_number()
-    if index_of_rally(n) then
-      set_status(t("save.duplicate", { n = n }))
-      return
-    end
     rows[#rows + 1] = { n = n, s = s, e = e, reason = reason, sport = sport, shots = shots }
     local ok, err = save_all()
     if not ok then rows[#rows] = nil; set_status(t("save.writeFailed", { err = tostring(err) })); return end

@@ -66,7 +66,7 @@
   "status.mixedVideoSport": "Existing rally rows disagree with the video sport. Open Clip info and save the correct sport to normalize them.",
   "status.writeFailed": "WRITE FAILED: {err}",
   "status.updated": "Updated rally #{n}: {s} → {e} [{reason}, {sport}].",
-  "status.duplicate": "Rally #{n} already exists — set \"Next #\" to a free number.",
+  "status.duplicate": "Matches saved rally #{n}. Nothing written. Adjust the marks or use Undo last to clear them.",
   "status.saved": "Saved rally #{n}: {s} → {e} [{reason}, {sport}].",
   "status.needSelectEdit": "Pick a rally in the Recent list first, then Edit.",
   "status.notFound": "Rally #{n} not found (try Refresh).",
