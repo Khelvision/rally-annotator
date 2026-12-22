@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.6.1 — 2026-12-22
+- Recover automatically from an occupied rally number in VLC and the browser across all sports.
+- Block repeated and near-identical intervals on save and edit. Keep the pending marks and identify the existing row.
+- Restore the original VLC row in memory if an edit fails to write.
+
 ## v2.6.0 — 2026-12-16
 - Add squash to Clip info in VLC and the browser. Both keep the existing six-column rally CSV, shot count and point results.
 - Document how to handle rebounds, lets and interference decisions.

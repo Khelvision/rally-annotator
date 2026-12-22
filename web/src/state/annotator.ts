@@ -128,7 +128,7 @@ export class Annotator {
   // The number the next NEW rally will get (the "Next rally #" override, else max+1).
   plannedNextNumber(): number {
     const v = fieldNum(this.nextField);
-    if (v != null && v >= 1) return Math.floor(v);
+    if (v != null && v >= 1 && this.indexOfRally(Math.floor(v)) === -1) return Math.floor(v);
     return this.nextRallyNumber();
   }
 
@@ -238,6 +238,18 @@ export class Annotator {
     if (this.rows.some((row) => row.sport !== sport)) {
       return { ok: false, key: "status.mixedVideoSport" };
     }
+    // Match VLC's 80% intersection-over-union check at CSV precision.
+    const start = Math.round(s * 1000);
+    const end = Math.round(e * 1000);
+    const duplicate = this.rows.find((r, i) => {
+      if (this.mode === "edit" && i === this.editIndex) return false;
+      const a = Math.round(r.s * 1000);
+      const b = Math.round(r.e * 1000);
+      const overlap = Math.min(end, b) - Math.max(start, a);
+      const span = Math.max(end, b) - Math.min(start, a);
+      return overlap > 0 && 5 * overlap >= 4 * span;
+    });
+    if (duplicate) return { ok: false, key: "status.duplicate", params: { n: duplicate.n } };
     const shots = cricket ? null : String(shotsNum);
 
     if (this.mode === "edit" && this.editIndex != null && this.rows[this.editIndex]) {
@@ -259,7 +271,6 @@ export class Annotator {
     }
 
     const n = this.plannedNextNumber();
-    if (this.indexOfRally(n) !== -1) return { ok: false, key: "status.duplicate", params: { n } };
     const row: RallyRow = { n, s, e, reason, sport, shots, extra: null };
     this.rows.push(row);
     const res = this.persist(this.rows);

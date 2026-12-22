@@ -114,7 +114,7 @@ local function ok(name, cond) eq(name, cond and true or false, true) end
 --------------------------------------------------------------------------------
 dofile(EXT)
 ok("descriptor() returns a title", descriptor().title ~= nil)
-eq("descriptor version", descriptor().version, "2.6.0")
+eq("descriptor version", descriptor().version, "2.6.1")
 -- the title carries the version so VLC's "Active Extensions" list (which shows the
 -- title verbatim) displays it next to the plugin name -- and stays in sync, no drift.
 eq("descriptor title carries the version", descriptor().title, "Rally Annotator v" .. descriptor().version)
@@ -296,10 +296,11 @@ end
 setS(''); setE(''); setShots('')
 
 --------------------------------------------------------------------------------
--- Next #: collision refused; undo of a committed row re-syncs Next#
+-- Next #: stale number recovered; undo of a committed row re-syncs Next#
 --------------------------------------------------------------------------------
 setNext('2'); setS('7'); setE('8'); fillGolden('unforced_error', 2); save_rally()
-eq("duplicate #2 refused (Next# unchanged)", nextF(), "2")
+eq("occupied #2 uses #4 and advances to #5", nextF(), "5")
+undo_last() -- remove #4 before testing the normal undo path
 setS(''); setE('')        -- clear in-progress so undo removes a row
 setNext('99')             -- stale value
 undo_last()               -- removes the last committed row (#3)
@@ -1342,6 +1343,63 @@ do
   list.selection = {[1] = true}; edit_selected(); save_rally()
   ok("editing cricket clears inapplicable metadata only on save", (read_file(stem .. ".rallies.csv") or ""):find("1,12.000,15.000,,cricket,\n", 1, true) ~= nil)
   os.remove(stem .. ".clipmeta.json"); os.remove(stem .. ".rallies.csv")
+  MEDIA_URI = nil; PB.state = "stopped"
+end
+
+-- The same replay and stale number can occur on any sport after reopening VLC.
+for _, sport in ipairs({"badminton", "tennis", "table tennis", "pickleball", "padel", "cricket", "squash"}) do
+  local stem = TMPb .. sep .. "resume_save"
+  local meta, csv = stem .. ".clipmeta.json", stem .. ".rallies.csv"
+  os.remove(meta); os.remove(csv)
+  MEDIA_URI = "file://" .. stem .. ".mp4"; PB.state = "playing"
+  activate(); show_clip(); pick_clip_sport(sport); save_clip_info(); show_rallies()
+  local function mark(s, e)
+    setS(s); setE(e)
+    if sport ~= "cricket" then fillGolden("winner", 5) end
+  end
+  mark("129.838", "134.588"); save_rally()
+  local original, sidecar = read_file(csv), read_file(meta)
+  ok(sport .. " initial save", original and original:find("1,129.838,134.588", 1, true))
+  activate(); show_rallies()
+  mark("134.588","129.838"); setNext("99"); save_rally()
+  eq(sport .. " refuses reversed replay on reopen", read_file(csv), original)
+  ok(sport .. " identifies saved rally", wd("html",1,8).text:find("rally #1", 1, true))
+  setS("130.284"); setE("134.534"); save_rally()
+  eq(sport .. " near replay leaves CSV unchanged", read_file(csv), original)
+  eq(sport .. " unchanged metadata", read_file(meta), sidecar)
+  eq(sport .. " rejected marks kept", wd("text_input",2,4):get_text(), "130.284")
+  setNext("1"); setS("134.588"); setE("139.588"); save_rally()
+  local two = read_file(csv) or ""
+  ok(sport .. " adjacent save recovers from stale #1", two:find("2,134.588,139.588", 1, true))
+  eq(sport .. " next free number", nextF(), "3")
+  save_rally()
+  eq(sport .. " second click harmless", read_file(csv), two)
+  wd("list",1,11).selection = {[2] = true}; edit_selected()
+  setS("129.838"); setE("134.588"); save_rally()
+  eq(sport .. " edited row cannot duplicate another", read_file(csv), two)
+  setS("134.589"); setE("139.587"); save_rally()
+  ok(sport .. " edit can still adjust itself", (read_file(csv) or ""):find("2,134.589,139.587", 1, true))
+  if sport == "cricket" then
+    -- An unsuccessful edit must not leave a phantom row blocking a later save.
+    wd("list",1,11).selection = {[2] = true}; edit_selected()
+    setS("160"); setE("165")
+    local real_open = io.open
+    io.open = function(path, mode)
+      if path == csv .. ".tmp" and mode == "w" then return nil, "write failed" end
+      return real_open(path, mode)
+    end
+    save_rally(); io.open = real_open
+    undo_last() -- cancel the failed edit
+    mark("160","165"); save_rally()
+    ok("failed edit leaves no phantom conflict", (read_file(csv) or ""):find("3,160.000,165.000",1,true))
+    mark("161","165"); save_rally()
+    eq("80 percent overlap is blocked", nextF(), "4")
+    mark("164.9","167"); save_rally()
+    eq("small overlap allowed", nextF(), "5")
+  end
+  mark("144","145"); setNext("12"); save_rally()
+  ok(sport .. " explicit free number retained", (read_file(csv) or ""):find("12,144.000,145.000", 1, true))
+  os.remove(meta); os.remove(csv)
   MEDIA_URI = nil; PB.state = "stopped"
 end
 

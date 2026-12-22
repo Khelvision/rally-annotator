@@ -116,7 +116,14 @@ is a single toggle (it resumes when paused, pauses when playing).
 4. Enter **Number of shots** as a whole number of 1 or more, counting racket/paddle contacts including the
    serve. Choose `service_fault`, `unforced_error`, or `winner`, then click **Save Rally**. For racquet sports both fields are
    required and clear after every save, so neither silently reuses the previous rally's value. Use the
-   **Next rally #** field to resume/insert numbering anywhere.
+   **Next rally #** field to choose an unused number. If that number is already taken, Save uses
+   the highest saved number plus one. Check the saved number in the confirmation.
+
+   VLC and the browser check timestamps when saving or editing any sport. When the shared time
+   covers at least 80% of the total span of two intervals, Save identifies the existing rally and
+   keeps your marks without writing. Adjust the times or use **Undo last** once to clear the
+   pending mark or cancel the edit. Use **Edit selected** to correct a saved rally. Reopening a
+   clip leaves its existing rows intact.
 5. **Recent rallies** list: select a row, then **Jump selected** to pause the video at that rally's exact
    start, or **Edit selected** to jump there and load start/end/shots/reason for correction → **Save changes**.
    VLC's Lua list control does not expose a row-click callback, so the explicit Jump/Edit click is required.
@@ -151,7 +158,7 @@ point at the current video and load its rallies. (Playback *position* isn't rest
 > Add-ons** is VLC's own add-on info dialog; its body ("Lua script") is a constant baked into VLC and **can't be
 > set by an extension**. Use the **Help** button inside the Rally Annotator dialog instead. (The descriptor's
 > description does show in the *Active Extensions* tab's **"More information"** dialog, and the *Active Extensions*
-> list shows the title with its version (it tracks the plugin's `VERSION`, currently **`Rally Annotator v2.6.0`**), so you can confirm which build is loaded.)
+> list shows the title with its version (it tracks the plugin's `VERSION`, currently **`Rally Annotator v2.6.1`**), so you can confirm which build is loaded.)
 
 ## Sports & taxonomy
 The same last-contact/result taxonomy applies to all supported racquet sports:

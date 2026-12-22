@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Annotator, unanimousRowSport } from "../src/state/annotator";
+import { Annotator, SPORTS, unanimousRowSport } from "../src/state/annotator";
 
 describe("cricket batting timing", () => {
   it("saves and edits timing-only actions without fabricated racquet fields", () => {
@@ -151,8 +151,8 @@ describe("two-step commit + non-sticky reason/shots, video-level sport", () => {
       a.reason = reason;
       expect(a.saveRally().ok).toBe(true);
       if (reason !== "winner") {
-        a.markStart(1);
-        a.markEnd(2);
+        a.markStart(2 * a.rows.length + 1);
+        a.markEnd(2 * a.rows.length + 2);
         a.shotsField = "1";
       }
     }
@@ -247,15 +247,16 @@ describe("validation", () => {
     expect(a.rows.length).toBe(0);
   });
 
-  it("refuses a duplicate rally number", () => {
+  it("recovers a stale rally number without changing the existing row", () => {
     const { a } = make("2,1,2,winner,badminton,\n");
     a.nextField = "2";
     a.markStart(3);
     a.markEnd(4);
     complete(a);
     const res = a.saveRally();
-    expect(res.ok).toBe(false);
-    expect(res.key).toBe("status.duplicate");
+    expect(res.ok).toBe(true);
+    expect(a.rows.map((r) => r.n)).toEqual([2, 3]);
+    expect(a.nextField).toBe("4");
   });
 });
 
@@ -424,4 +425,40 @@ describe("legacy repair and golden export", () => {
     expect(a.goldenRepairRows()).toEqual([]);
     expect(a.toCSV()).toContain("1,1.000,2.000,winner,badminton,1");
   });
+});
+
+it.each(SPORTS)("guards replayed saves and edits in %s", (sport) => {
+  const { a, store } = make();
+  a.setVideoSport(sport);
+  a.markStart(129.838); a.markEnd(134.588); complete(a);
+  expect(a.saveRally().ok).toBe(true);
+  const initial = store.writes;
+  a.nextField = "99";
+  a.markStart(134.588); a.markEnd(129.838); complete(a);
+  expect(a.saveRally()).toMatchObject({ ok: false, key: "status.duplicate", params: { n: 1 } });
+  a.startField = "130.284"; a.endField = "134.534";
+  expect(a.saveRally().ok).toBe(false);
+  expect(store.writes).toBe(initial);
+  expect(a.startField).toBe("130.284");
+  a.startField = "134.588"; a.endField = "139.588"; a.nextField = "1";
+  expect(a.saveLabel().params).toEqual({ n: 2 });
+  expect(a.saveRally().ok).toBe(true);
+  expect(a.saveRally().ok).toBe(false);
+  expect(a.editSelected(2).ok).toBe(true);
+  a.startField = "129.838"; a.endField = "134.588";
+  expect(a.saveRally().ok).toBe(false);
+  expect(store.writes).toBe(initial + 1);
+  a.startField = "134.589"; a.endField = "139.587";
+  expect(a.saveRally().ok).toBe(true);
+  expect(a.rows.map((r) => r.n)).toEqual([1, 2]);
+});
+
+it("uses the 80% boundary, allows a small overlap and honors a free override", () => {
+  const { a } = make("1,10,15,winner,badminton,2\n");
+  a.nextField = "12";
+  a.markStart(11); a.markEnd(15); complete(a);
+  expect(a.saveRally().key).toBe("status.duplicate");
+  a.startField = "14.9"; a.endField = "20";
+  expect(a.saveRally().ok).toBe(true);
+  expect(a.rows.map((r) => r.n)).toEqual([1, 12]);
 });
